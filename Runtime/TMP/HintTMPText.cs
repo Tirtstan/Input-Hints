@@ -71,11 +71,15 @@ namespace InputHints.TMP
         {
             pollTimer = 0f;
             lastPlayerInput = null;
+            HintManager.ProvidersChanged += OnHintProvidersChanged;
+            HintManager.BindingsChanged += OnHintBindingsChanged;
             CheckPlayerInput();
         }
 
         private void OnDisable()
         {
+            HintManager.ProvidersChanged -= OnHintProvidersChanged;
+            HintManager.BindingsChanged -= OnHintBindingsChanged;
             UnsubscribeFromEvents();
             lastPlayerInput = null;
         }
@@ -224,6 +228,18 @@ namespace InputHints.TMP
             }
 
             isSubscribed = false;
+        }
+
+        private void OnHintProvidersChanged()
+        {
+            if (isActiveAndEnabled)
+                UpdateHints();
+        }
+
+        private void OnHintBindingsChanged()
+        {
+            if (isActiveAndEnabled)
+                UpdateHints();
         }
 
         private void OnControlsChanged(PlayerInput playerInput)

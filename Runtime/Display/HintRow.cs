@@ -30,6 +30,12 @@ namespace InputHints.Display
         [SerializeField]
         private int maxGlyphs = 4;
 
+        [Tooltip(
+            "Spawned between glyphs that must be held together, such as a + for a key combination. Required only by rows that show combinations."
+        )]
+        [SerializeField]
+        private GameObject combinationSeparatorPrefab;
+
         /// <summary>
         /// Whether the row is currently showing glyphs.
         /// </summary>
@@ -47,8 +53,10 @@ namespace InputHints.Display
         private readonly List<HintImage> activeChildren = new();
         private readonly List<Sprite> resolvedSprites = new();
         private readonly List<string> cachedPaths = new();
+        private readonly List<GameObject> separators = new();
         private IReadOnlyList<InputDevice> cachedDevices;
         private bool cachedUnbound;
+        private bool cachedCombination;
         private int shownCount;
         private bool isPoolInitialized;
 
@@ -73,16 +81,21 @@ namespace InputHints.Display
         /// <summary>
         /// Shows one glyph per path using the given devices, falling back to the
         /// device-independent lookup per path. Returns false without touching the
-        /// row when any path is unresolvable.
+        /// row when any path is unresolvable. A combination puts the separator
+        /// between glyphs, for controls held together.
         /// </summary>
-        public bool TryShow(IReadOnlyList<InputDevice> devices, IReadOnlyList<string> controlPaths)
+        public bool TryShow(
+            IReadOnlyList<InputDevice> devices,
+            IReadOnlyList<string> controlPaths,
+            bool combination = false
+        )
         {
             if (!Application.isPlaying)
                 return false;
 
             EnsurePoolInitialized();
 
-            if (!CanShow(controlPaths))
+            if (!CanShow(controlPaths, combination))
                 return false;
 
             resolvedSprites.Clear();
@@ -110,8 +123,8 @@ namespace InputHints.Display
                 resolvedSprites.Add(sprite);
             }
 
-            ApplySprites(resolvedSprites, controlPaths);
-            CacheInputs(devices, controlPaths, false);
+            ApplySprites(resolvedSprites, controlPaths, combination);
+            CacheInputs(devices, controlPaths, false, combination);
             return true;
         }
 
@@ -119,14 +132,14 @@ namespace InputHints.Display
         /// Shows one glyph per path without requiring connected devices.
         /// Returns false without touching the row when any path is unresolvable.
         /// </summary>
-        public bool TryShowUnbound(IReadOnlyList<string> controlPaths)
+        public bool TryShowUnbound(IReadOnlyList<string> controlPaths, bool combination = false)
         {
             if (!Application.isPlaying)
                 return false;
 
             EnsurePoolInitialized();
 
-            if (!CanShow(controlPaths))
+            if (!CanShow(controlPaths, combination))
                 return false;
 
             resolvedSprites.Clear();
@@ -141,8 +154,8 @@ namespace InputHints.Display
                 resolvedSprites.Add(sprite);
             }
 
-            ApplySprites(resolvedSprites, controlPaths);
-            CacheInputs(null, controlPaths, true);
+            ApplySprites(resolvedSprites, controlPaths, combination);
+            CacheInputs(null, controlPaths, true, combination);
             return true;
         }
 
@@ -158,7 +171,9 @@ namespace InputHints.Display
             if (!isActiveAndEnabled || cachedPaths.Count == 0)
                 return;
 
-            bool resolved = cachedUnbound ? TryShowUnbound(cachedPaths) : TryShow(cachedDevices, cachedPaths);
+            bool resolved = cachedUnbound
+                ? TryShowUnbound(cachedPaths, cachedCombination)
+                : TryShow(cachedDevices, cachedPaths, cachedCombination);
 
             if (!resolved)
                 Clear();
@@ -176,7 +191,7 @@ namespace InputHints.Display
             gameObject.SetActive(false);
         }
 
-        private bool CanShow(IReadOnlyList<string> controlPaths)
+        private bool CanShow(IReadOnlyList<string> controlPaths, bool combination)
         {
             if (!isPoolInitialized)
                 return false;
@@ -187,18 +202,30 @@ namespace InputHints.Display
                 return false;
             }
 
+            if (combination && combinationSeparatorPrefab == null)
+            {
+                Debug.LogError(
+                    $"{nameof(HintRow)} on '{name}' expected combinationSeparatorPrefab to show a combination; actual: not set.",
+                    this
+                );
+                return false;
+            }
+
             if (controlPaths == null || controlPaths.Count == 0 || controlPaths.Count > maxGlyphs)
                 return false;
 
             return true;
         }
 
-        private void ApplySprites(IReadOnlyList<Sprite> sprites, IReadOnlyList<string> controlPaths)
+        private void ApplySprites(IReadOnlyList<Sprite> sprites, IReadOnlyList<string> controlPaths, bool combination)
         {
             ReleaseAllChildren();
 
             for (int i = 0; i < sprites.Count; i++)
             {
+                if (combination && i > 0)
+                    ShowSeparator(i - 1);
+
                 HintImage child = childPool.Get();
                 child.SetHint(sprites[i], controlPaths[i]);
 
@@ -214,12 +241,28 @@ namespace InputHints.Display
 
         private Transform TargetContainer => container != null ? container : transform;
 
-        private void CacheInputs(IReadOnlyList<InputDevice> devices, IReadOnlyList<string> controlPaths, bool unbound)
+        private void ShowSeparator(int index)
+        {
+            if (index == separators.Count)
+                separators.Add(Instantiate(combinationSeparatorPrefab, TargetContainer, false));
+
+            GameObject separator = separators[index];
+            separator.SetActive(true);
+            separator.transform.SetAsLastSibling();
+        }
+
+        private void CacheInputs(
+            IReadOnlyList<InputDevice> devices,
+            IReadOnlyList<string> controlPaths,
+            bool unbound,
+            bool combination
+        )
         {
             cachedPaths.Clear();
             cachedPaths.AddRange(controlPaths);
             cachedDevices = devices;
             cachedUnbound = unbound;
+            cachedCombination = combination;
         }
 
         private void EnsurePoolInitialized()
@@ -265,6 +308,12 @@ namespace InputHints.Display
 
         private void ReleaseAllChildren()
         {
+            for (int i = 0; i < separators.Count; i++)
+            {
+                if (separators[i] != null)
+                    separators[i].SetActive(false);
+            }
+
             if (!isPoolInitialized)
                 return;
 

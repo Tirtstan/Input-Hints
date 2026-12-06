@@ -27,7 +27,7 @@ namespace InputHints.Editor
             var tagStyle = new GUIStyle(EditorStyles.textField)
             {
                 alignment = TextAnchor.MiddleLeft,
-                font = EditorStyles.boldLabel.font
+                font = EditorStyles.boldLabel.font,
             };
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
