@@ -51,12 +51,14 @@ namespace InputHints.Display
             lastPlayerInput = null;
             pendingHintRefresh = false;
             HintManager.ProvidersChanged += OnHintProvidersChanged;
+            HintManager.BindingsChanged += OnHintBindingsChanged;
             CheckPlayerInput();
         }
 
         protected virtual void OnDisable()
         {
             HintManager.ProvidersChanged -= OnHintProvidersChanged;
+            HintManager.BindingsChanged -= OnHintBindingsChanged;
             UnsubscribeFromEvents();
             lastPlayerInput = null;
             pendingHintRefresh = false;
@@ -228,6 +230,12 @@ namespace InputHints.Display
             }
 
             isSubscribed = false;
+        }
+
+        private void OnHintBindingsChanged()
+        {
+            if (isActiveAndEnabled)
+                RefreshHints();
         }
 
         private void OnControlsChanged(PlayerInput playerInput)

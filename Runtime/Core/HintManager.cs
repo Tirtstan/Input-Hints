@@ -20,6 +20,14 @@ namespace InputHints
         public static event System.Action ProvidersChanged;
 
         /// <summary>
+        /// Raised when input binding overrides change on the shared actions asset so active hint displays refresh immediately.
+        /// </summary>
+        public static event System.Action BindingsChanged;
+
+        /// <summary>Notifies all active hint displays to re-read control paths after a rebind or reset.</summary>
+        public static void NotifyBindingsChanged() => BindingsChanged?.Invoke();
+
+        /// <summary>
         /// Register a hint provider. Providers are queried in registration order.
         /// </summary>
         public static void RegisterProvider(IHintProvider provider)

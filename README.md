@@ -58,7 +58,7 @@ https://github.com/Tirtstan/Input-Hints.git
 To install a specific version, append a tag:
 
 ```console
-https://github.com/Tirtstan/Input-Hints.git#v2.3.0
+https://github.com/Tirtstan/Input-Hints.git#v2.4.0
 ```
 
 ### Via `manifest.json`
@@ -93,6 +93,8 @@ This package includes a **Quick Start** sample you can import from the Package M
 
 3. Add UI or world display components and wire **Player Input** plus the **action name** (and **binding index** if the action has multiple bindings).
 
-For UI that already resolves its own binding paths, call `HintRow.TryShow(devices, paths)`. If no matching device is connected, the row uses each path's device layout for unbound resolution. Use full paths such as `<Keyboard>/space` or `<Gamepad>/buttonSouth` so providers cannot select a different device family.
+For UI that already resolves its own binding paths, call `HintRow.TryShow(devices, paths)` (pass `combination: true` with `combinationSeparatorPrefab` assigned to place a separator between glyphs held together). If no matching device is connected, the row uses each path's device layout for unbound resolution. Use full paths such as `<Keyboard>/space` or `<Gamepad>/buttonSouth` so providers cannot select a different device family.
+
+After modifying or resetting input binding overrides at runtime, call `HintManager.NotifyBindingsChanged()` to refresh active `HintDisplay` and `HintTMPText` components immediately.
 
 ---
