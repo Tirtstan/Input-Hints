@@ -42,6 +42,18 @@ namespace InputHints
     }
 
     /// <summary>
+    /// Optional capability for providers that expose a Unity 6.7+ TextCore <see cref="UnityEngine.TextCore.Text.SpriteAsset"/>
+    /// for inline UI Toolkit rich-text sprites.
+    /// </summary>
+    public interface IUIToolkitHintProvider
+    {
+        public bool TryGetUIToolkitSpriteAsset(
+            IReadOnlyList<InputDevice> devices,
+            out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
+        );
+    }
+
+    /// <summary>
     /// Optional capability for providers that can resolve hints from a full
     /// device-rooted control path without a connected device instance.
     /// Used by menus that display glyphs for schemes with no hardware attached.

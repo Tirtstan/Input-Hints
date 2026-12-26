@@ -9,13 +9,16 @@ namespace InputHints.Providers
     /// Generic hint provider for a specific <see cref="InputDevice"/> type.
     /// Looks up control paths against one or more <see cref="HintMapSO"/> assets.
     /// </summary>
-    public class DeviceHintProvider<T> : IHintProvider, IUnboundHintProvider
+    public class DeviceHintProvider<T> : IHintProvider, IUnboundHintProvider, IUIToolkitHintProvider
         where T : InputDevice
     {
         public readonly List<HintMapSO> HintMaps = new();
 
         public bool CanProvide(IReadOnlyList<InputDevice> activeDevices)
         {
+            if (activeDevices == null)
+                return false;
+
             for (int i = 0; i < activeDevices.Count; i++)
             {
                 if (activeDevices[i] is T)
@@ -30,7 +33,7 @@ namespace InputHints.Providers
             sprite = null;
 
             T supportedDevice = FindDevice(devices);
-            if (supportedDevice == null)
+            if (supportedDevice == null || !InputLayoutPathUtility.MatchesDeviceLayout(controlPath, typeof(T).Name))
                 return false;
 
             string localPath = ResolveLocalPath(supportedDevice, controlPath);
@@ -90,19 +93,41 @@ namespace InputHints.Providers
             return false;
         }
 
+        public bool TryGetUIToolkitSpriteAsset(
+            IReadOnlyList<InputDevice> devices,
+            out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
+        )
+        {
+            spriteAsset = null;
+
+            if (!CanProvide(devices))
+                return false;
+
+            for (int i = 0; i < HintMaps.Count; i++)
+            {
+                if (HintMaps[i] != null && HintMaps[i].UIToolkitSpriteAsset != null)
+                {
+                    spriteAsset = HintMaps[i].UIToolkitSpriteAsset;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool TryGetTMPName(IReadOnlyList<InputDevice> devices, string controlPath, out string tmpName)
         {
             tmpName = null;
 
             T supportedDevice = FindDevice(devices);
-            if (supportedDevice == null)
+            if (supportedDevice == null || !InputLayoutPathUtility.MatchesDeviceLayout(controlPath, typeof(T).Name))
                 return false;
 
             string localPath = ResolveLocalPath(supportedDevice, controlPath);
 
             for (int i = 0; i < HintMaps.Count; i++)
             {
-                if (HintMaps[i] != null && HintMaps[i].TryGetEntry(localPath, out HintMapSO.HintEntry entry))
+                if (HintMaps[i] != null && HintMaps[i].TryGetEntryAny(localPath, out HintMapSO.HintEntry entry))
                 {
                     tmpName = entry.ResolvedTMPName;
                     return true;
@@ -114,6 +139,9 @@ namespace InputHints.Providers
 
         private static T FindDevice(IReadOnlyList<InputDevice> devices)
         {
+            if (devices == null)
+                return null;
+
             for (int i = 0; i < devices.Count; i++)
             {
                 if (devices[i] is T typed)

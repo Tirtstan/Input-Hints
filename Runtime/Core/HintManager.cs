@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,6 +11,7 @@ namespace InputHints
     /// and returns the first successful result. Falls back to parent control paths
     /// when no direct match is found.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class HintManager
     {
         private static readonly List<IHintProvider> providers = new();
@@ -26,6 +28,14 @@ namespace InputHints
 
         /// <summary>Notifies all active hint displays to re-read control paths after a rebind or reset.</summary>
         public static void NotifyBindingsChanged() => BindingsChanged?.Invoke();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            providers.Clear();
+            ProvidersChanged = null;
+            BindingsChanged = null;
+        }
 
         /// <summary>
         /// Register a hint provider. Providers are queried in registration order.
@@ -56,15 +66,18 @@ namespace InputHints
         /// </summary>
         public static bool TryGetHint(IReadOnlyList<InputDevice> activeDevices, string controlPath, out Sprite sprite)
         {
+            sprite = null;
+            if (activeDevices == null || activeDevices.Count == 0 || string.IsNullOrEmpty(controlPath))
+                return false;
+
             for (int i = 0; i < providers.Count; i++)
             {
                 if (providers[i].TryGetHint(activeDevices, controlPath, out sprite))
                     return true;
             }
 
-            // Fall back to parent path
             string parentPath = InputLayoutPathUtility.GetParent(controlPath);
-            if (!string.IsNullOrEmpty(parentPath))
+            if (!string.IsNullOrEmpty(parentPath) && !IsBareDeviceRoot(parentPath))
                 return TryGetHint(activeDevices, parentPath, out sprite);
 
             sprite = null;
@@ -90,7 +103,7 @@ namespace InputHints
             }
 
             string parentPath = InputLayoutPathUtility.GetParent(controlPath);
-            if (!string.IsNullOrEmpty(parentPath))
+            if (!string.IsNullOrEmpty(parentPath) && !IsBareDeviceRoot(parentPath))
                 return TryGetHintUnbound(parentPath, out sprite);
 
             return false;
@@ -105,6 +118,10 @@ namespace InputHints
             out TMP_SpriteAsset spriteAsset
         )
         {
+            spriteAsset = null;
+            if (activeDevices == null || activeDevices.Count == 0)
+                return false;
+
             for (int i = 0; i < providers.Count; i++)
             {
                 if (
@@ -119,7 +136,7 @@ namespace InputHints
         }
 
         /// <summary>
-        /// Tries to get a TMP sprite name for the given control path, with parent fallback.
+        /// Tries to get a TMP / TextCore sprite name for the given control path, with parent fallback.
         /// </summary>
         public static bool TryGetTMPName(
             IReadOnlyList<InputDevice> activeDevices,
@@ -127,6 +144,10 @@ namespace InputHints
             out string tmpName
         )
         {
+            tmpName = null;
+            if (activeDevices == null || activeDevices.Count == 0 || string.IsNullOrEmpty(controlPath))
+                return false;
+
             for (int i = 0; i < providers.Count; i++)
             {
                 if (providers[i].TryGetTMPName(activeDevices, controlPath, out tmpName))
@@ -134,10 +155,37 @@ namespace InputHints
             }
 
             string parentPath = InputLayoutPathUtility.GetParent(controlPath);
-            if (!string.IsNullOrEmpty(parentPath))
+            if (!string.IsNullOrEmpty(parentPath) && !IsBareDeviceRoot(parentPath))
                 return TryGetTMPName(activeDevices, parentPath, out tmpName);
 
             tmpName = null;
+            return false;
+        }
+
+        /// <summary>
+        /// Tries to get a Unity 6.7+ TextCore SpriteAsset for UI Toolkit rich-text labels from providers implementing
+        /// <see cref="IUIToolkitHintProvider"/>.
+        /// </summary>
+        public static bool TryGetUIToolkitSpriteAsset(
+            IReadOnlyList<InputDevice> activeDevices,
+            out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
+        )
+        {
+            spriteAsset = null;
+            if (activeDevices == null || activeDevices.Count == 0)
+                return false;
+
+            for (int i = 0; i < providers.Count; i++)
+            {
+                if (
+                    providers[i] is IUIToolkitHintProvider uiToolkitProvider
+                    && providers[i].CanProvide(activeDevices)
+                    && uiToolkitProvider.TryGetUIToolkitSpriteAsset(activeDevices, out spriteAsset)
+                )
+                    return true;
+            }
+
+            spriteAsset = null;
             return false;
         }
 
@@ -152,5 +200,8 @@ namespace InputHints
             providers.Clear();
             ProvidersChanged?.Invoke();
         }
+
+        private static bool IsBareDeviceRoot(string path) =>
+            path.IndexOf(InputControlPath.Separator) < 0 && path.Length >= 2 && path[0] == '<' && path[^1] == '>';
     }
 }

@@ -12,6 +12,7 @@ namespace InputHints.Editor
     /// notification behavior and organizes the inspector.
     /// </summary>
     [CustomEditor(typeof(HintImage)), CanEditMultipleObjects]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class HintImageEditor : UnityEditor.Editor
     {
         private static readonly HashSet<HintImage> PendingLayoutHints = new();

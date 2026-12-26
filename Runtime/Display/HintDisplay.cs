@@ -101,11 +101,12 @@ namespace InputHints.Display
             }
 
             var devices = PlayerInput.devices;
-            if (devices.Count == 0)
+            if (devices.Count == 0 || string.IsNullOrWhiteSpace(ActionName) || PlayerInput.actions == null)
+            {
+                pendingHintRefresh = false;
+                ClearHint();
                 return;
-
-            if (string.IsNullOrWhiteSpace(ActionName))
-                return;
+            }
 
             if (!TryGetSchemeBindingPaths(ActionName) && !TryGetSchemeBindingPaths(FallbackActionName))
             {
@@ -120,7 +121,7 @@ namespace InputHints.Display
         /// <summary>Fills the path buffer with the action's bindings for the player's current control scheme.</summary>
         private bool TryGetSchemeBindingPaths(string actionName)
         {
-            if (string.IsNullOrWhiteSpace(actionName))
+            if (string.IsNullOrWhiteSpace(actionName) || PlayerInput == null || PlayerInput.actions == null)
                 return false;
 
             InputAction action = PlayerInput.actions.FindAction(actionName, throwIfNotFound: false);
@@ -163,16 +164,17 @@ namespace InputHints.Display
 
         private void CheckPlayerInput()
         {
-            if (PlayerInput == null && autoCollectPlayerInput)
-                PlayerInput = PlayerInput.all.FirstOrDefault();
+            if (PlayerInput == null && autoCollectPlayerInput && PlayerInput.all.Count > 0)
+                PlayerInput = PlayerInput.all[0];
 
-            if (PlayerInput != lastPlayerInput)
+            PlayerInput normalized = PlayerInput != null ? PlayerInput : null;
+            if (!ReferenceEquals(normalized, lastPlayerInput))
             {
                 UnsubscribeFromEvents();
 
-                if (PlayerInput != null)
+                if (normalized != null)
                 {
-                    SubscribeToEvents(PlayerInput);
+                    SubscribeToEvents(normalized);
                     RefreshHints();
                 }
                 else
@@ -180,17 +182,17 @@ namespace InputHints.Display
                     ClearHint();
                 }
 
-                lastPlayerInput = PlayerInput;
+                lastPlayerInput = normalized;
                 return;
             }
 
-            if (pendingHintRefresh && PlayerInput != null)
+            if (pendingHintRefresh && normalized != null)
                 RefreshHints();
         }
 
         private void OnHintProvidersChanged()
         {
-            if (!isActiveAndEnabled || !pendingHintRefresh)
+            if (!isActiveAndEnabled)
                 return;
 
             RefreshHints();
@@ -198,7 +200,7 @@ namespace InputHints.Display
 
         private void SubscribeToEvents(PlayerInput playerInput)
         {
-            if (isSubscribed)
+            if (isSubscribed || playerInput == null)
                 return;
 
             switch (playerInput.notificationBehavior)
@@ -216,7 +218,11 @@ namespace InputHints.Display
 
         private void UnsubscribeFromEvents()
         {
-            if (!isSubscribed || lastPlayerInput == null)
+            if (!isSubscribed)
+                return;
+
+            isSubscribed = false;
+            if (lastPlayerInput == null)
                 return;
 
             switch (lastPlayerInput.notificationBehavior)
@@ -228,8 +234,6 @@ namespace InputHints.Display
                     lastPlayerInput.onControlsChanged -= OnControlsChanged;
                     break;
             }
-
-            isSubscribed = false;
         }
 
         private void OnHintBindingsChanged()

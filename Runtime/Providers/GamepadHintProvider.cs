@@ -14,7 +14,7 @@ namespace InputHints.Providers
     /// Gamepad-specific hint provider that selects the correct <see cref="HintMapSO"/>
     /// based on the detected controller subtype (Xbox, PlayStation, Switch, Steam, or fallback).
     /// </summary>
-    public class GamepadHintProvider : IHintProvider, IUnboundHintProvider
+    public class GamepadHintProvider : IHintProvider, IUnboundHintProvider, IUIToolkitHintProvider
     {
         private readonly HintMapSO fallbackMap;
         private readonly HintMapSO xboxMap;
@@ -45,6 +45,9 @@ namespace InputHints.Providers
 
         public bool CanProvide(IReadOnlyList<InputDevice> activeDevices)
         {
+            if (activeDevices == null)
+                return false;
+
             for (int i = 0; i < activeDevices.Count; i++)
             {
                 if (activeDevices[i] is Gamepad)
@@ -59,7 +62,7 @@ namespace InputHints.Providers
             sprite = null;
 
             Gamepad gamepad = FindGamepad(devices);
-            if (gamepad == null)
+            if (gamepad == null || !InputLayoutPathUtility.MatchesDeviceLayout(controlPath, nameof(Gamepad)))
                 return false;
 
             HintMapSO map = GetMapForDevice(gamepad);
@@ -126,12 +129,33 @@ namespace InputHints.Providers
             return false;
         }
 
+        public bool TryGetUIToolkitSpriteAsset(
+            IReadOnlyList<InputDevice> devices,
+            out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
+        )
+        {
+            spriteAsset = null;
+
+            Gamepad gamepad = FindGamepad(devices);
+            if (gamepad == null)
+                return false;
+
+            HintMapSO map = GetMapForDevice(gamepad);
+            if (map != null && map.UIToolkitSpriteAsset != null)
+            {
+                spriteAsset = map.UIToolkitSpriteAsset;
+                return true;
+            }
+
+            return false;
+        }
+
         public bool TryGetTMPName(IReadOnlyList<InputDevice> devices, string controlPath, out string tmpName)
         {
             tmpName = null;
 
             Gamepad gamepad = FindGamepad(devices);
-            if (gamepad == null)
+            if (gamepad == null || !InputLayoutPathUtility.MatchesDeviceLayout(controlPath, nameof(Gamepad)))
                 return false;
 
             HintMapSO map = GetMapForDevice(gamepad);
@@ -140,7 +164,7 @@ namespace InputHints.Providers
 
             string localPath = ResolveLocalPath(gamepad, controlPath);
 
-            if (map.TryGetEntry(localPath, out HintMapSO.HintEntry entry))
+            if (map.TryGetEntryAny(localPath, out HintMapSO.HintEntry entry))
             {
                 tmpName = entry.ResolvedTMPName;
                 return true;
@@ -151,6 +175,9 @@ namespace InputHints.Providers
 
         private static Gamepad FindGamepad(IReadOnlyList<InputDevice> devices)
         {
+            if (devices == null)
+                return null;
+
             for (int i = 0; i < devices.Count; i++)
             {
                 if (devices[i] is Gamepad gp)
@@ -164,9 +191,9 @@ namespace InputHints.Providers
         {
             // check for Steam Deck/Controller specifically first as they might match other types (like XInput)
             string product = device.description.product ?? string.Empty;
-            if (product.Contains(STEAM_DECK_PRODUCT))
-                return steamDeckMap != null ? steamDeckMap : xboxMap;
-            if (product.Contains(STEAM_CONTROLLER_PRODUCT))
+            if (product.Contains(STEAM_DECK_PRODUCT, System.StringComparison.OrdinalIgnoreCase))
+                return steamDeckMap != null ? steamDeckMap : (xboxMap != null ? xboxMap : fallbackMap);
+            if (product.Contains(STEAM_CONTROLLER_PRODUCT, System.StringComparison.OrdinalIgnoreCase))
                 return steamControllerMap != null ? steamControllerMap : fallbackMap;
 
             HintMapSO map = device switch

@@ -3,6 +3,7 @@
     "rootNamespace": "InputHints.Tests",
     "references": [
         "tirt.input-hints",
+        "tirt.input-hints.UIToolkit",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
