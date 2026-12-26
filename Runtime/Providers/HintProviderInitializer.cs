@@ -18,9 +18,15 @@ namespace InputHints.Providers
 
         private DeviceHintProvider<T> provider;
 
-        private void Awake() => RegisterProvider();
-
         private void OnEnable() => RegisterProvider();
+
+        private void OnDisable()
+        {
+            if (provider == null)
+                return;
+
+            HintManager.UnregisterProvider(provider);
+        }
 
         private void OnDestroy()
         {

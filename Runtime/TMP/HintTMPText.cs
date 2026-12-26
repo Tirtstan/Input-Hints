@@ -102,6 +102,8 @@ namespace InputHints.TMP
         public void SetText(string newTextTemplate)
         {
             originalTextTemplate = newTextTemplate;
+            if (targetText != null && (PlayerInput == null || !PlayerInput.isActiveAndEnabled))
+                targetText.text = originalTextTemplate;
             UpdateHints();
         }
 
@@ -132,7 +134,7 @@ namespace InputHints.TMP
             {
                 string formattedText = originalTextTemplate;
 
-                if (InputActionNames != null && InputActionNames.Length > 0)
+                if (InputActionNames != null && InputActionNames.Length > 0 && PlayerInput.actions != null)
                 {
                     for (int i = 0; i < InputActionNames.Length; i++)
                     {
@@ -152,18 +154,13 @@ namespace InputHints.TMP
                         {
                             string scheme = Application.isPlaying ? PlayerInput.currentControlScheme : null;
 
-                            lock (pathBuffer)
+                            if (
+                                InputLayoutPathUtility.TryGetActionBindingPaths(action, scheme, pathBuffer)
+                                && pathBuffer.Count > 0
+                                && HintManager.TryGetTMPName(devices, pathBuffer[0], out string tmpName)
+                            )
                             {
-                                if (!InputLayoutPathUtility.TryGetActionBindingPaths(action, scheme, pathBuffer))
-                                    InputLayoutPathUtility.TryGetActionBindingPaths(action, null, pathBuffer);
-
-                                if (
-                                    pathBuffer.Count > 0
-                                    && HintManager.TryGetTMPName(devices, pathBuffer[0], out string tmpName)
-                                )
-                                {
-                                    resolvedTag = $"<sprite name={tmpName}>";
-                                }
+                                resolvedTag = $"<sprite name=\"{tmpName}\">";
                             }
                         }
 
@@ -177,26 +174,27 @@ namespace InputHints.TMP
 
         private void CheckPlayerInput()
         {
-            if (PlayerInput == null && autoCollectPlayerInput)
-                PlayerInput = PlayerInput.all.FirstOrDefault();
+            if (PlayerInput == null && autoCollectPlayerInput && PlayerInput.all.Count > 0)
+                PlayerInput = PlayerInput.all[0];
 
-            if (PlayerInput != lastPlayerInput)
+            PlayerInput normalized = PlayerInput != null ? PlayerInput : null;
+            if (!ReferenceEquals(normalized, lastPlayerInput))
             {
                 UnsubscribeFromEvents();
 
-                if (PlayerInput != null)
+                if (normalized != null)
                 {
-                    SubscribeToEvents(PlayerInput);
+                    SubscribeToEvents(normalized);
                     UpdateHints();
                 }
 
-                lastPlayerInput = PlayerInput;
+                lastPlayerInput = normalized;
             }
         }
 
         private void SubscribeToEvents(PlayerInput playerInput)
         {
-            if (isSubscribed)
+            if (isSubscribed || playerInput == null)
                 return;
 
             switch (playerInput.notificationBehavior)
@@ -214,7 +212,11 @@ namespace InputHints.TMP
 
         private void UnsubscribeFromEvents()
         {
-            if (!isSubscribed || lastPlayerInput == null)
+            if (!isSubscribed)
+                return;
+
+            isSubscribed = false;
+            if (lastPlayerInput == null)
                 return;
 
             switch (lastPlayerInput.notificationBehavior)
@@ -226,8 +228,6 @@ namespace InputHints.TMP
                     lastPlayerInput.onControlsChanged -= OnControlsChanged;
                     break;
             }
-
-            isSubscribed = false;
         }
 
         private void OnHintProvidersChanged()

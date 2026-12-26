@@ -21,9 +21,9 @@ namespace InputHints.Display
 
         protected override void OnEnable()
         {
-            base.OnEnable();
             if (SpriteRenderer == null)
                 SpriteRenderer = GetComponent<SpriteRenderer>();
+            base.OnEnable();
         }
 
         protected override void ApplyHint(Sprite sprite, string controlPath)

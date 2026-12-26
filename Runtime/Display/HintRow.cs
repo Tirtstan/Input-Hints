@@ -54,7 +54,8 @@ namespace InputHints.Display
         private readonly List<Sprite> resolvedSprites = new();
         private readonly List<string> cachedPaths = new();
         private readonly List<GameObject> separators = new();
-        private IReadOnlyList<InputDevice> cachedDevices;
+        private readonly List<InputDevice> cachedDevices = new();
+        private bool hasCachedDevices;
         private bool cachedUnbound;
         private bool cachedCombination;
         private int shownCount;
@@ -64,6 +65,8 @@ namespace InputHints.Display
         {
             EnsurePoolInitialized();
             HintManager.ProvidersChanged += Refresh;
+            if (cachedPaths.Count > 0)
+                Refresh();
         }
 
         private void OnDisable()
@@ -173,7 +176,7 @@ namespace InputHints.Display
 
             bool resolved = cachedUnbound
                 ? TryShowUnbound(cachedPaths, cachedCombination)
-                : TryShow(cachedDevices, cachedPaths, cachedCombination);
+                : TryShow(hasCachedDevices ? cachedDevices : null, cachedPaths, cachedCombination);
 
             if (!resolved)
                 Clear();
@@ -186,7 +189,8 @@ namespace InputHints.Display
         {
             ReleaseAllChildren();
             cachedPaths.Clear();
-            cachedDevices = null;
+            cachedDevices.Clear();
+            hasCachedDevices = false;
             shownCount = 0;
             gameObject.SetActive(false);
         }
@@ -243,10 +247,16 @@ namespace InputHints.Display
 
         private void ShowSeparator(int index)
         {
-            if (index == separators.Count)
+            while (separators.Count <= index)
                 separators.Add(Instantiate(combinationSeparatorPrefab, TargetContainer, false));
 
             GameObject separator = separators[index];
+            if (separator == null)
+            {
+                separator = Instantiate(combinationSeparatorPrefab, TargetContainer, false);
+                separators[index] = separator;
+            }
+
             separator.SetActive(true);
             separator.transform.SetAsLastSibling();
         }
@@ -258,9 +268,27 @@ namespace InputHints.Display
             bool combination
         )
         {
-            cachedPaths.Clear();
-            cachedPaths.AddRange(controlPaths);
-            cachedDevices = devices;
+            if (!ReferenceEquals(cachedPaths, controlPaths))
+            {
+                cachedPaths.Clear();
+                cachedPaths.AddRange(controlPaths);
+            }
+
+            if (!ReferenceEquals(cachedDevices, devices))
+            {
+                cachedDevices.Clear();
+                hasCachedDevices = devices != null && devices.Count > 0;
+                if (hasCachedDevices)
+                {
+                    for (int i = 0; i < devices.Count; i++)
+                        cachedDevices.Add(devices[i]);
+                }
+            }
+            else
+            {
+                hasCachedDevices = cachedDevices.Count > 0;
+            }
+
             cachedUnbound = unbound;
             cachedCombination = combination;
         }
@@ -277,7 +305,8 @@ namespace InputHints.Display
                 {
                     if (child != null && child.gameObject != null)
                     {
-                        child.Image.sprite = null;
+                        if (child.Image != null)
+                            child.Image.sprite = null;
                         child.gameObject.SetActive(false);
                     }
                 },
@@ -324,6 +353,7 @@ namespace InputHints.Display
             }
 
             activeChildren.Clear();
+            shownCount = 0;
         }
     }
 }

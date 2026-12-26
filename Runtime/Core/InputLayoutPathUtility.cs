@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine.InputSystem;
 
 namespace InputHints
@@ -6,6 +7,7 @@ namespace InputHints
     /// <summary>
     /// Utilities for working with Input System layout and control paths.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class InputLayoutPathUtility
     {
         private static readonly List<int> bindingIndexBuffer = new();
@@ -25,7 +27,7 @@ namespace InputHints
             if (separationIndex == -1)
                 return inputControlPath;
 
-            if (separationIndex == inputControlPath.Length)
+            if (separationIndex + 1 >= inputControlPath.Length)
                 return string.Empty;
 
             return inputControlPath.Substring(separationIndex + 1);
@@ -63,15 +65,21 @@ namespace InputHints
                 return false;
 
             bindingIndexBuffer.Clear();
-            action.GetBindingIndexes(InputBinding.MaskByGroup(controlScheme), bindingIndexBuffer);
+            InputActionBindingLookup.GetBindingIndexes(
+                action,
+                InputBinding.MaskByGroup(controlScheme),
+                bindingIndexBuffer
+            );
 
             for (int i = 0; i < bindingIndexBuffer.Count; i++)
             {
                 int bindingIndex = bindingIndexBuffer[i];
-                if (bindingIndex < 0)
+                if (action.bindings[bindingIndex].isComposite)
                     continue;
 
-                results.Add(action.bindings[bindingIndex].effectivePath);
+                string path = action.bindings[bindingIndex].effectivePath;
+                if (!string.IsNullOrEmpty(path))
+                    results.Add(path);
             }
 
             return results.Count > 0;
@@ -81,6 +89,23 @@ namespace InputHints
         /// Returns true if the path contains special path components (&lt; { or ().
         /// </summary>
         public static bool HasPathComponent(string path) =>
-            path.IndexOf('<') >= 0 || path.IndexOf('{') >= 0 || path.IndexOf('(') >= 0;
+            !string.IsNullOrEmpty(path) && (path.IndexOf('<') >= 0 || path.IndexOf('{') >= 0 || path.IndexOf('(') >= 0);
+
+        /// <summary>
+        /// Returns true when <paramref name="controlPath"/> either has no explicit device layout prefix or its layout
+        /// is compatible with <paramref name="providerLayout"/> (including shared base layouts such as Pointer).
+        /// </summary>
+        public static bool MatchesDeviceLayout(string controlPath, string providerLayout)
+        {
+            if (string.IsNullOrEmpty(controlPath) || string.IsNullOrEmpty(providerLayout))
+                return false;
+
+            string deviceLayout = InputControlPath.TryGetDeviceLayout(controlPath);
+            if (string.IsNullOrEmpty(deviceLayout))
+                return true;
+
+            return InputSystem.IsFirstLayoutBasedOnSecond(deviceLayout, providerLayout)
+                || InputSystem.IsFirstLayoutBasedOnSecond(providerLayout, deviceLayout);
+        }
     }
 }

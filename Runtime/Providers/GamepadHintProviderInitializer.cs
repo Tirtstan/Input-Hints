@@ -38,9 +38,15 @@ namespace InputHints.Providers
 
         private GamepadHintProvider provider;
 
-        private void Awake() => RegisterProvider();
-
         private void OnEnable() => RegisterProvider();
+
+        private void OnDisable()
+        {
+            if (provider == null)
+                return;
+
+            HintManager.UnregisterProvider(provider);
+        }
 
         private void OnDestroy()
         {
@@ -53,6 +59,16 @@ namespace InputHints.Providers
 
         private void RegisterProvider()
         {
+            if (
+                fallbackMap == null
+                && xboxMap == null
+                && playstationMap == null
+                && switchProMap == null
+                && steamDeckMap == null
+                && steamControllerMap == null
+            )
+                return;
+
             provider ??= new GamepadHintProvider(
                 fallbackMap,
                 xboxMap,

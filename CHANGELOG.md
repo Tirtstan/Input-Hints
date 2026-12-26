@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [[3.0.0]](https://github.com/Tirtstan/Input-Hints/releases/tag/v3.0.0) - 2026-12-26
+
+### Added
+
+- **Unity 6.7+ UI Toolkit backend** (`InputHints.UIToolkit` runtime assembly):
+  - `[UxmlElement]` `InputHintElement`, `InputHintRowElement`, and `InputHintRichLabel` with TextCore `SpriteAsset` support and readable fallback badges.
+  - `InputHintPanelBinder` built on `PanelRenderer` + `VersionedUIReloadCallback` to bind live `PlayerInput` control-scheme updates into UI Toolkit panels.
+
+### Changed
+
+- Input Hints now targets Unity 6.7 or later (`"unity": "6000.7"`).
+- Added `[NoAutoStaticsCleanup]` attributes for Unity 6.7 lifecycle analyzer compliance (`UAL0010`/`UAL0013`).
+
+### Fixed
+
+- Fixed `HintRow.Refresh()` self-aliasing list wipe when re-showing cached paths.
+- Fixed `HintDisplay` and `HintTMPText` staying permanently subscribed (`isSubscribed = true`) after a tracked `PlayerInput` is destroyed.
+- Fixed device providers honoring explicit `<DeviceLayout>` prefixes on multi-device control schemes, `HintManager` null guards and parent-fallback termination before bare device roots, and TMP-only map entries.
+
 ## [[2.4.0]](https://github.com/Tirtstan/Input-Hints/releases/tag/v2.4.0) - 2026-12-06
 
 ### Added

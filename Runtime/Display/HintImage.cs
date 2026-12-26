@@ -35,9 +35,9 @@ namespace InputHints.Display
 
         protected override void OnEnable()
         {
-            base.OnEnable();
             if (Image == null)
                 Image = GetComponent<Image>();
+            base.OnEnable();
         }
 
         /// <summary>

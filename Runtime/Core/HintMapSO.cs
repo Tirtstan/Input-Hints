@@ -21,7 +21,9 @@ namespace InputHints
             [Tooltip("Sprite from a SpriteAtlas or sprite sheet.")]
             public Sprite Glyph;
 
-            [Tooltip("Name for TMP <sprite name=X> tags. Falls back to ControlPath if empty.")]
+            [Tooltip(
+                "Name for TMP/UI Toolkit <sprite name=X> tags. Falls back to Glyph.name, then ControlPath if empty."
+            )]
             public string TMPSpriteName;
 
             /// <summary>
@@ -43,28 +45,62 @@ namespace InputHints
         [SerializeField]
         private TMP_SpriteAsset tmpSpriteAsset;
 
+        [Header("UI Toolkit (Unity 6.7+)")]
+        [Tooltip("Optional TextCore SpriteAsset for inline UI Toolkit <sprite name=X> rich-text tags.")]
+        [SerializeField]
+        private UnityEngine.TextCore.Text.SpriteAsset uiToolkitSpriteAsset;
+
         /// <summary>
         /// The TMP Sprite Asset associated with this hint map.
         /// Sprite names inside should match the control paths (e.g. buttonSouth, w, space).
         /// </summary>
         public TMP_SpriteAsset TMPSpriteAsset => tmpSpriteAsset;
 
+        /// <summary>
+        /// Optional Unity 6.7+ TextCore SpriteAsset for UI Toolkit inline rich-text sprites.
+        /// </summary>
+        public UnityEngine.TextCore.Text.SpriteAsset UIToolkitSpriteAsset => uiToolkitSpriteAsset;
+
         private Dictionary<string, HintEntry> lookup;
         private bool isDirty = true;
 
         /// <summary>
-        /// Tries to find a hint entry for the given local control path (e.g. "buttonSouth").
+        /// Tries to find a hint entry with an assigned sprite glyph for the given local control path (e.g. "buttonSouth").
         /// Uses a dictionary for O(1) lookups after first access.
         /// </summary>
         public bool TryGetEntry(string controlPath, out HintEntry entry)
         {
-            RebuildLookupIfNeeded();
-
-            if (lookup.TryGetValue(controlPath, out entry))
-                return entry.Glyph != null;
+            if (TryGetEntryAny(controlPath, out entry) && entry.Glyph != null)
+                return true;
 
             entry = null;
             return false;
+        }
+
+        /// <summary>
+        /// Tries to find any hint entry for the given local control path, including TMP/TextCore-only entries whose Glyph is null.
+        /// </summary>
+        public bool TryGetEntryAny(string controlPath, out HintEntry entry)
+        {
+            if (string.IsNullOrEmpty(controlPath))
+            {
+                entry = null;
+                return false;
+            }
+
+            RebuildLookupIfNeeded();
+            if (lookup.TryGetValue(controlPath, out entry))
+                return true;
+
+            entry = null;
+            return false;
+        }
+
+        /// <summary>Replaces entries at runtime (useful for procedural samples and tests).</summary>
+        public void SetEntries(HintEntry[] runtimeEntries)
+        {
+            entries = runtimeEntries ?? Array.Empty<HintEntry>();
+            isDirty = true;
         }
 
         /// <summary>
