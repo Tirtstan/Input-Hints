@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 
 namespace InputHints
 {
     /// <summary>
     /// Maps input control local paths to hint sprites.
-    /// Optionally holds a <see cref="TMP_SpriteAsset"/> for inline TextMeshPro usage.
+    /// Optionally holds sprite assets for inline TextMeshPro and Unity 6.7+ UI Toolkit rich-text usage.
     /// </summary>
     [CreateAssetMenu(fileName = "HintMap", menuName = "Input Hints/Hint Map")]
     public class HintMapSO : ScriptableObject
@@ -43,23 +42,27 @@ namespace InputHints
         [Header("TMP")]
         [Tooltip("TMP Sprite Asset for inline <sprite name=X> tags. Sprite names should match control paths.")]
         [SerializeField]
-        private TMP_SpriteAsset tmpSpriteAsset;
+        private ScriptableObject tmpSpriteAsset;
 
+#if UNITY_6000_7_OR_NEWER
         [Header("UI Toolkit (Unity 6.7+)")]
         [Tooltip("Optional TextCore SpriteAsset for inline UI Toolkit <sprite name=X> rich-text tags.")]
         [SerializeField]
         private UnityEngine.TextCore.Text.SpriteAsset uiToolkitSpriteAsset;
+#endif
 
         /// <summary>
-        /// The TMP Sprite Asset associated with this hint map.
-        /// Sprite names inside should match the control paths (e.g. buttonSouth, w, space).
+        /// The TMP Sprite Asset associated with this hint map (stored as <see cref="ScriptableObject"/> so core
+        /// stays free of a hard <c>com.unity.ugui</c> dependency).
         /// </summary>
-        public TMP_SpriteAsset TMPSpriteAsset => tmpSpriteAsset;
+        public ScriptableObject TMPSpriteAsset => tmpSpriteAsset;
 
+#if UNITY_6000_7_OR_NEWER
         /// <summary>
         /// Optional Unity 6.7+ TextCore SpriteAsset for UI Toolkit inline rich-text sprites.
         /// </summary>
         public UnityEngine.TextCore.Text.SpriteAsset UIToolkitSpriteAsset => uiToolkitSpriteAsset;
+#endif
 
         private Dictionary<string, HintEntry> lookup;
         private bool isDirty = true;

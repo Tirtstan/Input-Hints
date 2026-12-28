@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,7 +8,13 @@ namespace InputHints.Providers
     /// Generic hint provider for a specific <see cref="InputDevice"/> type.
     /// Looks up control paths against one or more <see cref="HintMapSO"/> assets.
     /// </summary>
-    public class DeviceHintProvider<T> : IHintProvider, IUnboundHintProvider, IUIToolkitHintProvider
+    public class DeviceHintProvider<T>
+        : IHintProvider,
+            IUnboundHintProvider
+#if UNITY_6000_7_OR_NEWER
+            ,
+            IUIToolkitHintProvider
+#endif
         where T : InputDevice
     {
         public readonly List<HintMapSO> HintMaps = new();
@@ -74,7 +79,7 @@ namespace InputHints.Providers
             return false;
         }
 
-        public bool TryGetTMPSpriteAsset(IReadOnlyList<InputDevice> devices, out TMP_SpriteAsset spriteAsset)
+        public bool TryGetTMPSpriteAsset(IReadOnlyList<InputDevice> devices, out ScriptableObject spriteAsset)
         {
             spriteAsset = null;
 
@@ -93,6 +98,7 @@ namespace InputHints.Providers
             return false;
         }
 
+#if UNITY_6000_7_OR_NEWER
         public bool TryGetUIToolkitSpriteAsset(
             IReadOnlyList<InputDevice> devices,
             out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
@@ -114,6 +120,7 @@ namespace InputHints.Providers
 
             return false;
         }
+#endif
 
         public bool TryGetTMPName(IReadOnlyList<InputDevice> devices, string controlPath, out string tmpName)
         {

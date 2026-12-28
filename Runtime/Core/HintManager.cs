@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using TMPro;
+#if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
+#endif
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,7 +12,9 @@ namespace InputHints
     /// and returns the first successful result. Falls back to parent control paths
     /// when no direct match is found.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
     [NoAutoStaticsCleanup]
+#endif
     public static class HintManager
     {
         private static readonly List<IHintProvider> providers = new();
@@ -115,7 +118,7 @@ namespace InputHints
         /// </summary>
         public static bool TryGetTMPSpriteAsset(
             IReadOnlyList<InputDevice> activeDevices,
-            out TMP_SpriteAsset spriteAsset
+            out ScriptableObject spriteAsset
         )
         {
             spriteAsset = null;
@@ -162,6 +165,7 @@ namespace InputHints
             return false;
         }
 
+#if UNITY_6000_7_OR_NEWER
         /// <summary>
         /// Tries to get a Unity 6.7+ TextCore SpriteAsset for UI Toolkit rich-text labels from providers implementing
         /// <see cref="IUIToolkitHintProvider"/>.
@@ -188,6 +192,7 @@ namespace InputHints
             spriteAsset = null;
             return false;
         }
+#endif
 
         /// <summary>
         /// Clears all registered providers. Useful for cleanup or domain reloads.

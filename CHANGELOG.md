@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [[3.1.0]](https://github.com/Tirtstan/Input-Hints/releases/tag/v3.1.0) - 2026-12-28
+
+### Added
+
+- **Optional backend assemblies via `versionDefines`:** Core (`tirt.input-hints`) now depends only on `com.unity.inputsystem` (Unity 6.3+). uGUI/TMP displays (`tirt.input-hints.UGui`) auto-enable whenever `com.unity.ugui` is installed, and UI Toolkit controls (`tirt.input-hints.UIToolkit`) auto-enable on Unity 6.7+.
+- `InputHintPanelBinderEditor` custom Inspector validating `PanelRenderer` and `PlayerInput` notification behavior, with live Play Mode status (bound player, active control scheme, discovered element count).
+- Shared internal `PlayerInputTracker` eliminating duplicate `PlayerInput` polling and `controlsChanged` subscription logic across `HintDisplay`, `HintTMPText`, and `InputHintPanelBinder`.
+
+### Fixed
+
+- Fixed `HintMapSOEditor` omitting the Unity 6.7+ TextCore `uiToolkitSpriteAsset` field in the Inspector.
+- Fixed `InputHintElement` default flex-shrink and fallback label padding/margins so fallback keycap badges center cleanly without clipping inside flex rows.
+- Guarded `[NoAutoStaticsCleanup]` with `UNITY_6000_7_OR_NEWER` so Unity 6.3–6.6 projects compile cleanly.
+
+### Changed
+
+- Lowered minimum Unity version in `package.json` back to `6000.3` and removed the hard `com.unity.ugui` dependency.
+- Overhauled `README.md` with balanced UI Toolkit, uGUI, and world-space coverage, fresh UI Toolkit screenshots, and moved migration notes to `UPGRADING.md`.
+
 ## [[3.0.0]](https://github.com/Tirtstan/Input-Hints/releases/tag/v3.0.0) - 2026-12-26
 
 ### Added

@@ -1,0 +1,22 @@
+{
+    "name": "tirt.input-hints.UIToolkit.Editor",
+    "rootNamespace": "InputHints.Editor",
+    "references": [
+        "tirt.input-hints",
+        "tirt.input-hints.UIToolkit",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_6000_7_OR_NEWER"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

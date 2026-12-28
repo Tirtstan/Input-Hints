@@ -124,6 +124,9 @@ namespace InputHints.UIToolkit
         {
             AddToClassList(BaseClassName);
             pickingMode = PickingMode.Ignore;
+            style.flexShrink = 0;
+            style.justifyContent = Justify.Center;
+            style.alignItems = Align.Center;
             style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
             style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
             style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
@@ -131,6 +134,14 @@ namespace InputHints.UIToolkit
 
             fallbackLabel = new Label { pickingMode = PickingMode.Ignore };
             fallbackLabel.AddToClassList(FallbackLabelClassName);
+            fallbackLabel.style.marginLeft = 0;
+            fallbackLabel.style.marginRight = 0;
+            fallbackLabel.style.marginTop = 0;
+            fallbackLabel.style.marginBottom = 0;
+            fallbackLabel.style.paddingLeft = 0;
+            fallbackLabel.style.paddingRight = 0;
+            fallbackLabel.style.paddingTop = 0;
+            fallbackLabel.style.paddingBottom = 0;
             fallbackLabel.style.display = DisplayStyle.None;
             Add(fallbackLabel);
 

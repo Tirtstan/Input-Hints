@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -26,11 +25,11 @@ namespace InputHints
 
         /// <summary>
         /// Tries to get the TMP Sprite Asset for the current device.
-        /// Used to swap <see cref="TMP_Text.spriteAsset"/> when devices change.
+        /// Used to swap <c>TMP_Text.spriteAsset</c> when devices change.
         /// </summary>
         /// <param name="devices">Currently active devices.</param>
         /// <param name="spriteAsset">The resolved TMP Sprite Asset, if found.</param>
-        public bool TryGetTMPSpriteAsset(IReadOnlyList<InputDevice> devices, out TMP_SpriteAsset spriteAsset);
+        public bool TryGetTMPSpriteAsset(IReadOnlyList<InputDevice> devices, out ScriptableObject spriteAsset);
 
         /// <summary>
         /// Tries to get a TMP sprite name for the given control path.
@@ -41,6 +40,7 @@ namespace InputHints
         public bool TryGetTMPName(IReadOnlyList<InputDevice> devices, string controlPath, out string tmpName);
     }
 
+#if UNITY_6000_7_OR_NEWER
     /// <summary>
     /// Optional capability for providers that expose a Unity 6.7+ TextCore <see cref="UnityEngine.TextCore.Text.SpriteAsset"/>
     /// for inline UI Toolkit rich-text sprites.
@@ -52,6 +52,7 @@ namespace InputHints
             out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
         );
     }
+#endif
 
     /// <summary>
     /// Optional capability for providers that can resolve hints from a full

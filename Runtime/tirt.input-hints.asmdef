@@ -2,9 +2,7 @@
     "name": "tirt.input-hints",
     "rootNamespace": "InputHints",
     "references": [
-        "Unity.InputSystem",
-        "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
