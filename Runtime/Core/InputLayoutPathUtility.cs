@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+#if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
+#endif
 using UnityEngine.InputSystem;
 
 namespace InputHints
@@ -7,7 +9,9 @@ namespace InputHints
     /// <summary>
     /// Utilities for working with Input System layout and control paths.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
     [NoAutoStaticsCleanup]
+#endif
     public static class InputLayoutPathUtility
     {
         private static readonly List<int> bindingIndexBuffer = new();

@@ -12,7 +12,9 @@ namespace InputHints.Editor
     /// notification behavior and organizes the inspector.
     /// </summary>
     [CustomEditor(typeof(HintImage)), CanEditMultipleObjects]
+#if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class HintImageEditor : UnityEditor.Editor
     {
         private static readonly HashSet<HintImage> PendingLayoutHints = new();
@@ -74,11 +76,8 @@ namespace InputHints.Editor
             }
         }
 
-        private static bool ValidateNotificationBehavior(PlayerInput playerInput)
-        {
-            return playerInput.notificationBehavior == PlayerNotifications.InvokeUnityEvents
-                || playerInput.notificationBehavior == PlayerNotifications.InvokeCSharpEvents;
-        }
+        private static bool ValidateNotificationBehavior(PlayerInput playerInput) =>
+            PlayerInputTracker.SupportsControlChangeEvents(playerInput);
 
         private void QueueLayoutRebuildForTargets()
         {

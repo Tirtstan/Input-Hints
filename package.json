@@ -1,16 +1,15 @@
 {
     "name": "com.tirt.input-hints",
     "displayName": "Input Hints",
-    "version": "3.0.0",
-    "unity": "6000.7",
-    "description": "Device-aware input prompt glyphs for Unity 6.7+ UI Toolkit ([UxmlElement] controls and TextCore SpriteAsset), uGUI, TextMeshPro, and SpriteRenderer.",
+    "version": "3.1.0",
+    "unity": "6000.3",
+    "description": "Device-aware input prompt glyphs for Unity UI Toolkit (6.7+), uGUI, TextMeshPro, and SpriteRenderer.",
     "author": {
         "name": "Tirt",
         "url": "https://github.com/Tirtstan"
     },
     "dependencies": {
-        "com.unity.inputsystem": "1.7.0",
-        "com.unity.ugui": "1.0.0"
+        "com.unity.inputsystem": "1.7.0"
     },
     "documentationUrl": "https://github.com/Tirtstan/Input-Hints#readme",
     "changelogUrl": "https://github.com/Tirtstan/Input-Hints/blob/main/CHANGELOG.md",
@@ -18,7 +17,7 @@
     "samples": [
         {
             "displayName": "Quick Start",
-            "description": "Contains the resources (sprites, input maps) to get you started quickly.",
+            "description": "Kenney input prompt sprites and pre-configured HintMapSO assets for Keyboard, Mouse, Xbox, PlayStation, Switch, Steam Deck, Steam Controller, Joystick, and Touch.",
             "path": "Samples~/Quick Start"
         }
     ]

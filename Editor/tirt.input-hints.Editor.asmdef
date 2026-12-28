@@ -3,7 +3,6 @@
     "rootNamespace": "InputHints.Editor",
     "references": [
         "Unity.InputSystem",
-        "Unity.TextMeshPro",
         "tirt.input-hints"
     ],
     "includePlatforms": [
@@ -15,6 +14,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "",
+            "define": "INPUT_HINTS_UGUI"
+        }
+    ],
     "noEngineReferences": false
 }

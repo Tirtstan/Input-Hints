@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.DualShock;
@@ -14,7 +13,13 @@ namespace InputHints.Providers
     /// Gamepad-specific hint provider that selects the correct <see cref="HintMapSO"/>
     /// based on the detected controller subtype (Xbox, PlayStation, Switch, Steam, or fallback).
     /// </summary>
-    public class GamepadHintProvider : IHintProvider, IUnboundHintProvider, IUIToolkitHintProvider
+    public class GamepadHintProvider
+        : IHintProvider,
+            IUnboundHintProvider
+#if UNITY_6000_7_OR_NEWER
+            ,
+            IUIToolkitHintProvider
+#endif
     {
         private readonly HintMapSO fallbackMap;
         private readonly HintMapSO xboxMap;
@@ -111,7 +116,7 @@ namespace InputHints.Providers
             return false;
         }
 
-        public bool TryGetTMPSpriteAsset(IReadOnlyList<InputDevice> devices, out TMP_SpriteAsset spriteAsset)
+        public bool TryGetTMPSpriteAsset(IReadOnlyList<InputDevice> devices, out ScriptableObject spriteAsset)
         {
             spriteAsset = null;
 
@@ -129,6 +134,7 @@ namespace InputHints.Providers
             return false;
         }
 
+#if UNITY_6000_7_OR_NEWER
         public bool TryGetUIToolkitSpriteAsset(
             IReadOnlyList<InputDevice> devices,
             out UnityEngine.TextCore.Text.SpriteAsset spriteAsset
@@ -149,6 +155,7 @@ namespace InputHints.Providers
 
             return false;
         }
+#endif
 
         public bool TryGetTMPName(IReadOnlyList<InputDevice> devices, string controlPath, out string tmpName)
         {

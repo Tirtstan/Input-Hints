@@ -1,100 +1,84 @@
 # Input Hints
 
-A lightweight, sprite-based input hint system for **Unity's Input System and UGUI.** Automatically swaps controller prompts (keyboard, mouse, gamepads including Xbox, PlayStation, Switch, Steam Deck, and Steam Controller) based on the active device, with layout-agnostic lookups and parent-path fallback. _Inspired by **[Input Glyphs](https://github.com/eviltwo/InputGlyphs)** by eviltwo_.
+<p>
+  <img alt="Unity 6.3+ (UI Toolkit 6.7+)" src="https://img.shields.io/badge/Unity-6.3%2B%20%7C%20UITK%206.7%2B-black?logo=unity">
+  <img alt="Input System" src="https://img.shields.io/badge/Input%20System-required-5b6ee1">
+  <a href="LICENSE.md"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
+</p>
 
-[**Installation**](#installation) | [**Quick Start**](#quick-start) | [**Features & Components**](#features--components)
+**Device-aware input prompt glyphs for Unity — on UI Toolkit (6.7+), uGUI, TextMeshPro, and 2D/World `SpriteRenderer`.** Automatically swaps prompts for Keyboard, Mouse, Xbox, PlayStation, Switch, Steam Deck, Steam Controller, Joystick, and Touch based on the active `PlayerInput` device, with parent-path fallback and unbound lookups. *Inspired by [Input Glyphs](https://github.com/eviltwo/InputGlyphs) by eviltwo.*
 
-<div style="display:flex; gap:12px; flex-wrap:wrap; align-items:stretch;">
-  <div style="flex:1 1 280px; max-width:49%;">
-    <img src="Documentation~/Images/Keyboard.png" alt="Screenshot of the input hints showing keyboard prompts" style="display:block; width:100%; height:auto;">
-  </div>
-  <div style="flex:1 1 280px; max-width:49%;">
-    <img src="Documentation~/Images/Controller.png" alt="Screenshot of the input hints showing controller (Xbox) prompts" style="display:block; height:100%; width:auto; max-width:100%; object-fit:contain;">
-  </div>
-</div>
+| UI Toolkit (Unity 6.7+ `PanelRenderer`) | uGUI (Keyboard / Xbox) |
+| :---: | :---: |
+| ![UI Toolkit Input Hints bar with Kenney prompt sprites](Documentation~/Images/uitoolkit-hints.png) | ![uGUI Input Hints showing keyboard prompts](Documentation~/Images/Keyboard.png) ![uGUI Input Hints showing Xbox controller prompts](Documentation~/Images/Controller.png) |
 
-## Features & Components
+## Why Input Hints
 
-- **Hint maps** — `HintMapSO` maps control paths to sprites (and optional TMP sprite names).
-- **Providers** — Register keyboard, mouse, gamepad (PlayStation, XBOX, Switch, Steam Deck, Steam Controller), touchscreen, or joystick maps via initializer components.
-- **Display** — `HintImage` (UGUI), `HintSpriteRenderer` (world space), `HintComposite` (action-driven composites), and `HintRow` (caller-supplied paths with all-or-nothing fallback).
-- **TextMeshPro** — `HintTMPText` swaps the device sprite asset and replaces `<action="ActionName">` tags with `<sprite>` markup.
-- **Scriptable** — Inspector fields are public; set or read them from code at runtime. Call `RefreshHints()` on display components, `UpdateHints()` / `SetText()` on `HintTMPText`, or use `HintManager` directly for resolution.
+- **One mapping layer, every UI framework.** Author `HintMapSO` assets once (or import the bundled **Kenney Input Prompts** Quick Start sample) and display them in UI Toolkit, uGUI, TextMeshPro, or world space.
+- **Zero hard uGUI dependency.** Core depends only on Unity's Input System (Unity 6.3+). uGUI/TMP components auto-enable when `com.unity.ugui` is installed; UI Toolkit `[UxmlElement]` controls auto-enable on Unity 6.7+.
+- **Layout-aware & rebind-safe.** Respects explicit `<DeviceLayout>` prefixes on multi-device schemes, falls back up control paths (`dpad/left` → `dpad`), supports unbound device paths for disconnected controllers, and refreshes immediately via `HintManager.NotifyBindingsChanged()`.
+- **Graceful fallbacks.** Use `FallbackActionName` when a scheme uses another action (e.g. `Back` for `Pause`), and automatic readable keycap badges (`[ESC]`, `[ENTER]`) in UI Toolkit when a binding has no mapped sprite.
 
-| Component             | Use           | Main properties                                           |
-| --------------------- | ------------- | --------------------------------------------------------- |
-| `HintMapSO`           | Asset         | Entries (path, glyph, TMP name), TMP Sprite Asset         |
-| `HintImage`           | UGUI          | Player Input, Action Name, Fallback Action Name, Binding Index, Image           |
-| `HintSpriteRenderer`  | World / 2D    | Player Input, Action Name, Fallback Action Name, Binding Index, Sprite Renderer |
-| `HintComposite`       | Multi-binding | Player Input, Action Name, Fallback Action Name, Child Prefab, Container        |
-| `HintRow`             | Path row      | Control Paths, Devices, Child Prefab, Container           |
-| `HintTMPText`         | TMP text      | Target Text, Player Input, Input Action Names             |
-| Provider initializers | Bootstrap     | Hint Map(s) per device type                               |
+```xml
+<!-- UI Toolkit (Unity 6.7+): drop directly into UXML -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:inputhints="InputHints.UIToolkit">
+    <inputhints:InputHintElement action-name="UI/Submit" class="hint-glyph" />
+    <inputhints:InputHintRowElement action-name="Player/Move" separator-text="+" />
+    <inputhints:InputHintRichLabel template-text="Press &lt;action=Jump&gt; to jump." />
+</ui:UXML>
+```
 
-TMP example: `Press <action="Jump"> to jump.`
+```csharp
+using InputHints;
 
-Set **Fallback Action Name** on a display when some control schemes reach the same result through another action. For example, show `Back` for schemes with no `Pause` binding that open the pause menu with Back.
+// Notify all active UI Toolkit, uGUI, TMP, and world displays after a runtime rebind:
+HintManager.NotifyBindingsChanged();
 
-> `PlayerInput` notification behavior must be **Invoke Unity Events** or **Invoke C# Events** for automatic device-change updates.
+// Or resolve any control path directly from code:
+HintManager.TryGetHint(playerInput.devices, "<Gamepad>/buttonSouth", out Sprite glyph);
+HintManager.TryGetHintUnbound("<XInputController>/buttonSouth", out Sprite xboxGlyph);
+```
 
----
+## Install
 
-## Installation
+In **Window › Package Manager › + › Install package from git URL**:
 
-**Requirements:** Unity 2021.3+ and **[Input System](https://docs.unity3d.com/Packages/com.unity.inputsystem@latest), TextMeshPro, Unity UI (UGUI)** (add via Package Manager if needed).
-
-### Via Unity Package Manager (Git URL)
-
-1. Open **Window > Package Manager**.
-2. Click **+** → **Add package from git URL...**.
-3. Paste the URL and click **Add**:
-
-```console
+```text
 https://github.com/Tirtstan/Input-Hints.git
 ```
 
-> ^ will always mirror latest release (`main` branch).
-
-To install a specific version, append a tag:
-
-```console
-https://github.com/Tirtstan/Input-Hints.git#v2.4.0
-```
-
-### Via `manifest.json`
-
-Add to `Packages/manifest.json`:
-
-```json
-{
-    "dependencies": {
-        "com.tirt.input-hints": "https://github.com/Tirtstan/Input-Hints.git"
-    }
-}
-```
-
----
+Append a release tag (for example `#v3.1.0`) to pin a version.
 
 ## Quick Start
 
-### Sample (recommended)
+1. **Import the Quick Start sample (recommended).** In **Window › Package Manager › Input Hints › Samples › Quick Start › Import**, grab the bundled [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) sprites and 12 pre-configured `HintMapSO` assets.
+2. **Register device providers.** Drop `InputHintProviders.prefab` (or add `KeyboardHintProviderInitializer`, `MouseHintProviderInitializer`, `GamepadHintProviderInitializer`, etc.) into your bootstrap scene.
+3. **Display hints.**
+   - **UI Toolkit (6.7+):** Add `InputHintPanelBinder` next to your `PanelRenderer` and place `<inputhints:InputHintElement />`, `<inputhints:InputHintRowElement />`, or `<inputhints:InputHintRichLabel />` in UXML.
+   - **uGUI / World:** Add `HintImage`, `HintComposite`, `HintRow`, `HintTMPText`, or `HintSpriteRenderer` and assign your `PlayerInput` (or leave **Auto Collect** on) and `ActionName`.
 
-This package includes a **Quick Start** sample you can import from the Package Manager. It comes with **[Kenney's input prompt sprites](https://kenney.nl/assets/input-prompts)** and **pre-configured hint maps** (`HintMapSO`) so you can see everything working immediately and copy the setup into your project.
+> `PlayerInput` **Notification Behavior** must be **Invoke Unity Events** or **Invoke C# Events** for automatic device-switch refreshes.
 
-- In Unity: **Window > Package Manager** → select `com.tirt.input-hints` → **Samples** → **Quick Start** → **Import**. Unity copies it to `Assets/Samples/Input Hints/<version>/Quick Start`, where you can edit it freely.
+## Components Across Backends
 
-### From Scratch
+| Role | UI Toolkit (Unity 6.7+) | uGUI / TextMeshPro | World / 2D |
+| --- | --- | --- | --- |
+| **Single Action Glyph** | `InputHintElement` | `HintImage` | `HintSpriteRenderer` |
+| **Multi-Binding / Composite Row** | `InputHintRowElement` | `HintComposite`, `HintRow` | — |
+| **Inline Rich Text (`<action=...>`)** | `InputHintRichLabel` | `HintTMPText` | — |
+| **Panel / Player Binder** | `InputHintPanelBinder` | Built into `HintDisplay` / `HintTMPText` | Built into `HintDisplay` |
 
-1. Create one or more **Hint Map** assets (**Assets > Create > Input Hints > Hint Map**). For each entry, set the control path (e.g. `buttonSouth`, `a`, `space`) and assign sprites (and optional TMP sprite names). If you import the **Quick Start** sample (above), you can skip this step to start.
+| `HintMapSO` | `InputHintPanelBinder` |
+| :---: | :---: |
+| ![HintMapSO Inspector with entries, TMP and UI Toolkit sprite assets](Documentation~/Images/hint-map-inspector.png) | ![InputHintPanelBinder Inspector](Documentation~/Images/hint-panel-binder.png) |
 
-2. Add **provider initializer** components to a bootstrap scene (order defines query order):
-    - **Gamepad Hint Provider** — assign fallback and subtype maps as needed.
-    - **Keyboard / Mouse / Touchscreen / Joystick Hint Provider** — assign ordered `HintMapSO` arrays for each device category you support.
+## Docs & Companion Packages
 
-3. Add UI or world display components and wire **Player Input** plus the **action name** (and **binding index** if the action has multiple bindings).
+- **[Upgrading Guide](UPGRADING.md)** & **[Changelog](CHANGELOG.md)**
+- **[Sentinal](https://github.com/Tirtstan/Sentinal)** — layered menus, Back routing, focus memory, tabs, action maps, and local-player UI (UI Toolkit & uGUI).
+- **[Compass](https://github.com/Tirtstan/Compass)** — spatial 8-way directional navigation for uGUI.
+- **[UIToolkit-MVVM](https://github.com/Tirtstan/UIToolkit-MVVM)** — lightweight Unity 6.7+ `Unity.Properties` ViewModel & presenter companion.
 
-For UI that already resolves its own binding paths, call `HintRow.TryShow(devices, paths)` (pass `combination: true` with `combinationSeparatorPrefab` assigned to place a separator between glyphs held together). If no matching device is connected, the row uses each path's device layout for unbound resolution. Use full paths such as `<Keyboard>/space` or `<Gamepad>/buttonSouth` so providers cannot select a different device family.
+## License
 
-After modifying or resetting input binding overrides at runtime, call `HintManager.NotifyBindingsChanged()` to refresh active `HintDisplay` and `HintTMPText` components immediately.
-
----
+[MIT](LICENSE.md) © Tirt

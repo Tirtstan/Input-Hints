@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -39,16 +38,15 @@ namespace InputHints.Display
         [SerializeField]
         private bool autoCollectPlayerInput = true;
 
-        private PlayerInput lastPlayerInput;
-        private float pollTimer;
+        private PlayerInputTracker tracker;
         private readonly List<string> pathBuffer = new();
-        private bool isSubscribed;
         private bool pendingHintRefresh;
+
+        private PlayerInputTracker Tracker => tracker ??= new PlayerInputTracker(RefreshHints);
 
         protected virtual void OnEnable()
         {
-            pollTimer = 0f;
-            lastPlayerInput = null;
+            Tracker.Clear();
             pendingHintRefresh = false;
             HintManager.ProvidersChanged += OnHintProvidersChanged;
             HintManager.BindingsChanged += OnHintBindingsChanged;
@@ -59,27 +57,31 @@ namespace InputHints.Display
         {
             HintManager.ProvidersChanged -= OnHintProvidersChanged;
             HintManager.BindingsChanged -= OnHintBindingsChanged;
-            UnsubscribeFromEvents();
-            lastPlayerInput = null;
+            tracker?.Clear();
             pendingHintRefresh = false;
         }
 
         protected virtual void Update()
         {
-            pollTimer += Time.unscaledDeltaTime;
-
-            if (pollTimer < pollInterval)
+            if (!Tracker.TickPoll(ref PlayerInput, autoCollectPlayerInput, pollInterval, out bool changed))
                 return;
 
-            pollTimer = 0f;
-            CheckPlayerInput();
+            if (changed)
+            {
+                if (Tracker.SubscribedPlayer != null)
+                    RefreshHints();
+                else
+                    ClearHint();
+                return;
+            }
+
+            if (pendingHintRefresh && Tracker.SubscribedPlayer != null)
+                RefreshHints();
         }
 
         /// <summary>
         /// Called when a hint sprite is successfully resolved for a binding.
         /// </summary>
-        /// <param name="sprite">The resolved hint sprite.</param>
-        /// <param name="controlPath">The control path that was resolved.</param>
         protected abstract void ApplyHint(Sprite sprite, string controlPath);
 
         /// <summary>
@@ -118,7 +120,6 @@ namespace InputHints.Display
             OnBindingsResolved(devices, pathBuffer);
         }
 
-        /// <summary>Fills the path buffer with the action's bindings for the player's current control scheme.</summary>
         private bool TryGetSchemeBindingPaths(string actionName)
         {
             if (string.IsNullOrWhiteSpace(actionName) || PlayerInput == null || PlayerInput.actions == null)
@@ -135,7 +136,6 @@ namespace InputHints.Display
         /// <summary>
         /// Called after binding paths have been resolved. Override for custom handling
         /// (e.g. <see cref="HintComposite"/> spawns multiple children).
-        /// The default implementation applies the binding based on BindingIndex.
         /// </summary>
         protected virtual void OnBindingsResolved(
             IReadOnlyList<InputDevice> devices,
@@ -164,87 +164,30 @@ namespace InputHints.Display
 
         private void CheckPlayerInput()
         {
-            if (PlayerInput == null && autoCollectPlayerInput && PlayerInput.all.Count > 0)
-                PlayerInput = PlayerInput.all[0];
-
-            PlayerInput normalized = PlayerInput != null ? PlayerInput : null;
-            if (!ReferenceEquals(normalized, lastPlayerInput))
+            if (Tracker.Sync(ref PlayerInput, autoCollectPlayerInput))
             {
-                UnsubscribeFromEvents();
-
-                if (normalized != null)
-                {
-                    SubscribeToEvents(normalized);
+                if (Tracker.SubscribedPlayer != null)
                     RefreshHints();
-                }
                 else
-                {
                     ClearHint();
-                }
-
-                lastPlayerInput = normalized;
                 return;
             }
 
-            if (pendingHintRefresh && normalized != null)
+            if (Tracker.SubscribedPlayer == null)
+                ClearHint();
+            else if (pendingHintRefresh)
                 RefreshHints();
         }
 
         private void OnHintProvidersChanged()
         {
-            if (!isActiveAndEnabled)
-                return;
-
-            RefreshHints();
-        }
-
-        private void SubscribeToEvents(PlayerInput playerInput)
-        {
-            if (isSubscribed || playerInput == null)
-                return;
-
-            switch (playerInput.notificationBehavior)
-            {
-                case PlayerNotifications.InvokeUnityEvents:
-                    playerInput.controlsChangedEvent.AddListener(OnControlsChanged);
-                    break;
-                case PlayerNotifications.InvokeCSharpEvents:
-                    playerInput.onControlsChanged += OnControlsChanged;
-                    break;
-            }
-
-            isSubscribed = true;
-        }
-
-        private void UnsubscribeFromEvents()
-        {
-            if (!isSubscribed)
-                return;
-
-            isSubscribed = false;
-            if (lastPlayerInput == null)
-                return;
-
-            switch (lastPlayerInput.notificationBehavior)
-            {
-                case PlayerNotifications.InvokeUnityEvents:
-                    lastPlayerInput.controlsChangedEvent.RemoveListener(OnControlsChanged);
-                    break;
-                case PlayerNotifications.InvokeCSharpEvents:
-                    lastPlayerInput.onControlsChanged -= OnControlsChanged;
-                    break;
-            }
+            if (isActiveAndEnabled)
+                RefreshHints();
         }
 
         private void OnHintBindingsChanged()
         {
             if (isActiveAndEnabled)
-                RefreshHints();
-        }
-
-        private void OnControlsChanged(PlayerInput playerInput)
-        {
-            if (playerInput == PlayerInput)
                 RefreshHints();
         }
     }

@@ -39,16 +39,17 @@ namespace InputHints.UIToolkit
         private float pollInterval = 0.25f;
 
         private readonly List<IInputHintBindable> cachedBindables = new();
+        private PlayerInputTracker tracker;
         private PanelRenderer subscribedRenderer;
         private VisualElement panelRoot;
         private VisualElement trackedRoot;
         private int lastReloadVersion = -1;
-        private PlayerInput subscribedPlayer;
-        private bool isSubscribed;
-        private float pollTimer;
+
+        private PlayerInputTracker Tracker => tracker ??= new PlayerInputTracker(RefreshAll);
 
         public PanelRenderer PanelRenderer => ResolvePanelRenderer();
         public PlayerInput PlayerInput => playerInput;
+        public int DiscoveredCount => cachedBindables.Count;
 
         public void SetPlayer(PlayerInput player)
         {
@@ -70,7 +71,7 @@ namespace InputHints.UIToolkit
 
         private void OnEnable()
         {
-            pollTimer = 0f;
+            Tracker.Clear();
             RegisterReloadCallback();
             SyncPlayer(forceRefresh: true);
         }
@@ -78,7 +79,7 @@ namespace InputHints.UIToolkit
         private void OnDisable()
         {
             UnregisterReloadCallback();
-            UnsubscribePlayer();
+            tracker?.Clear();
             cachedBindables.Clear();
             panelRoot = null;
             trackedRoot = null;
@@ -87,15 +88,14 @@ namespace InputHints.UIToolkit
 
         private void Update()
         {
-            if (!autoCollectPlayerInput && subscribedPlayer == playerInput)
+            if (!autoCollectPlayerInput && ReferenceEquals(Tracker.SubscribedPlayer, playerInput))
                 return;
 
-            pollTimer += Time.unscaledDeltaTime;
-            if (pollTimer < pollInterval)
-                return;
-
-            pollTimer = 0f;
-            SyncPlayer(forceRefresh: false);
+            if (Tracker.TickPoll(ref playerInput, autoCollectPlayerInput, pollInterval, out bool changed))
+            {
+                if (changed || !ReferenceEquals(trackedRoot, ResolveRoot()))
+                    RefreshAll();
+            }
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
@@ -132,64 +132,8 @@ namespace InputHints.UIToolkit
 
         private void SyncPlayer(bool forceRefresh)
         {
-            if (playerInput == null && autoCollectPlayerInput && PlayerInput.all.Count > 0)
-                playerInput = PlayerInput.all[0];
-
-            PlayerInput normalized = playerInput != null ? playerInput : null;
-            bool changed = !ReferenceEquals(normalized, subscribedPlayer);
-            if (changed)
-            {
-                UnsubscribePlayer();
-                subscribedPlayer = normalized;
-                if (subscribedPlayer != null)
-                    SubscribePlayer(subscribedPlayer);
-            }
-
+            bool changed = Tracker.Sync(ref playerInput, autoCollectPlayerInput);
             if (changed || forceRefresh || !ReferenceEquals(trackedRoot, ResolveRoot()))
-                RefreshAll();
-        }
-
-        private void SubscribePlayer(PlayerInput player)
-        {
-            if (isSubscribed || player == null)
-                return;
-
-            switch (player.notificationBehavior)
-            {
-                case PlayerNotifications.InvokeUnityEvents:
-                    player.controlsChangedEvent.AddListener(OnControlsChanged);
-                    break;
-                case PlayerNotifications.InvokeCSharpEvents:
-                    player.onControlsChanged += OnControlsChanged;
-                    break;
-            }
-
-            isSubscribed = true;
-        }
-
-        private void UnsubscribePlayer()
-        {
-            if (!isSubscribed)
-                return;
-
-            isSubscribed = false;
-            if (subscribedPlayer == null)
-                return;
-
-            switch (subscribedPlayer.notificationBehavior)
-            {
-                case PlayerNotifications.InvokeUnityEvents:
-                    subscribedPlayer.controlsChangedEvent.RemoveListener(OnControlsChanged);
-                    break;
-                case PlayerNotifications.InvokeCSharpEvents:
-                    subscribedPlayer.onControlsChanged -= OnControlsChanged;
-                    break;
-            }
-        }
-
-        private void OnControlsChanged(PlayerInput changedPlayer)
-        {
-            if (changedPlayer == subscribedPlayer)
                 RefreshAll();
         }
 

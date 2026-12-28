@@ -1,0 +1,27 @@
+{
+    "name": "tirt.input-hints.UGui",
+    "rootNamespace": "InputHints",
+    "references": [
+        "tirt.input-hints",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "INPUT_HINTS_UGUI"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "",
+            "define": "INPUT_HINTS_UGUI"
+        }
+    ],
+    "noEngineReferences": false
+}
