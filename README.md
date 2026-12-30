@@ -6,7 +6,7 @@
   <a href="LICENSE.md"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
 </p>
 
-**Device-aware input prompt glyphs for Unity — on UI Toolkit (6.7+), uGUI, TextMeshPro, and 2D/World `SpriteRenderer`.** Automatically swaps prompts for Keyboard, Mouse, Xbox, PlayStation, Switch, Steam Deck, Steam Controller, Joystick, and Touch based on the active `PlayerInput` device, with parent-path fallback and unbound lookups. *Inspired by [Input Glyphs](https://github.com/eviltwo/InputGlyphs) by eviltwo.*
+**Device-aware input prompt glyphs for Unity, on UI Toolkit (6.7+), uGUI, TextMeshPro, and 2D/World `SpriteRenderer`.** Automatically swaps prompts for Keyboard, Mouse, Xbox, PlayStation, Switch, Steam Deck, Steam Controller, Joystick, and Touch based on the active `PlayerInput` device, with parent-path fallback and unbound lookups. *Inspired by [Input Glyphs](https://github.com/eviltwo/InputGlyphs) by eviltwo.*
 
 | UI Toolkit (Unity 6.7+ `PanelRenderer`) | uGUI (Keyboard / Xbox) |
 | :---: | :---: |
@@ -64,8 +64,8 @@ Append a release tag (for example `#v3.1.0`) to pin a version.
 | Role | UI Toolkit (Unity 6.7+) | uGUI / TextMeshPro | World / 2D |
 | --- | --- | --- | --- |
 | **Single Action Glyph** | `InputHintElement` | `HintImage` | `HintSpriteRenderer` |
-| **Multi-Binding / Composite Row** | `InputHintRowElement` | `HintComposite`, `HintRow` | — |
-| **Inline Rich Text (`<action=...>`)** | `InputHintRichLabel` | `HintTMPText` | — |
+| **Multi-Binding / Composite Row** | `InputHintRowElement` | `HintComposite`, `HintRow` | - |
+| **Inline Rich Text (`<action=...>`)** | `InputHintRichLabel` | `HintTMPText` | - |
 | **Panel / Player Binder** | `InputHintPanelBinder` | Built into `HintDisplay` / `HintTMPText` | Built into `HintDisplay` |
 
 | `HintMapSO` | `InputHintPanelBinder` |
@@ -75,9 +75,9 @@ Append a release tag (for example `#v3.1.0`) to pin a version.
 ## Docs & Companion Packages
 
 - **[Upgrading Guide](UPGRADING.md)** & **[Changelog](CHANGELOG.md)**
-- **[Sentinal](https://github.com/Tirtstan/Sentinal)** — layered menus, Back routing, focus memory, tabs, action maps, and local-player UI (UI Toolkit & uGUI).
-- **[Compass](https://github.com/Tirtstan/Compass)** — spatial 8-way directional navigation for uGUI.
-- **[UIToolkit-MVVM](https://github.com/Tirtstan/UIToolkit-MVVM)** — lightweight Unity 6.7+ `Unity.Properties` ViewModel & presenter companion.
+- **[Sentinal](https://github.com/Tirtstan/Sentinal):** layered menus, Back routing, focus memory, tabs, action maps, and local-player UI (UI Toolkit & uGUI).
+- **[Compass](https://github.com/Tirtstan/Compass):** spatial 8-way directional navigation for uGUI.
+- **[UIToolkit-MVVM](https://github.com/Tirtstan/UIToolkit-MVVM):** lightweight Unity 6.7+ `Unity.Properties` ViewModel & presenter companion.
 
 ## License
 
